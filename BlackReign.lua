@@ -1,251 +1,149 @@
-local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
-local RS = game:GetService("RunService")
-
-local player = Players.LocalPlayer
-local pg = player:WaitForChild("PlayerGui")
-
--- limpar antigo
-if pg:FindFirstChild("BlackReignHub") then
-    pg.BlackReignHub:Destroy()
-end
-
-local function getHumanoid()
-    return (player.Character or player.CharacterAdded:Wait()):WaitForChild("Humanoid")
-end
-
-local function getHRP()
-    return (player.Character or player.CharacterAdded:Wait()):WaitForChild("HumanoidRootPart")
-end
-
--- GUI
-local sg = Instance.new("ScreenGui", pg)
-sg.Name = "BlackReignHub"
-
+-- HUB PERSONALIZADO: HACKS & CÂMERA
+local sg = Instance.new("ScreenGui", game.CoreGui)
 local main = Instance.new("Frame", sg)
-main.Size = UDim2.new(0,360,0,260)
-main.Position = UDim2.new(0.5,-180,0.5,-130)
-main.BackgroundColor3 = Color3.fromRGB(20,20,25)
-main.Active, main.Draggable = true, true
-Instance.new("UICorner", main)
+main.Size = UDim2.new(0, 400, 0, 300)
+main.Position = UDim2.new(0.5, -200, 0.5, -150)
+main.BackgroundColor3 = Color3.fromRGB(120, 0, 60) -- Degradê Base
+local grad = Instance.new("UIGradient", main)
+grad.Color = ColorSequence.new(Color3.fromRGB(150, 0, 80), Color3.fromRGB(40, 0, 20))
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 20)
 
--- abas
-local top = Instance.new("Frame", main)
-top.Size = UDim2.new(1,0,0,40)
-top.BackgroundColor3 = Color3.fromRGB(30,30,35)
+-- BARRA LATERAL (CINZA)
+local side = Instance.new("Frame", main)
+side.Size = UDim2.new(0, 100, 1, 0)
+side.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Instance.new("UICorner", side).CornerRadius = UDim.new(0, 20)
 
-local hacksBtn = Instance.new("TextButton", top)
-hacksBtn.Size = UDim2.new(0.5,0,1,0)
-hacksBtn.Text = "Hacks"
-hacksBtn.BackgroundColor3 = Color3.fromRGB(40,40,45)
-hacksBtn.TextColor3 = Color3.new(1,1,1)
-
-local camBtn = Instance.new("TextButton", top)
-camBtn.Size = UDim2.new(0.5,0,1,0)
-camBtn.Position = UDim2.new(0.5,0,0,0)
-camBtn.Text = "Câmera"
-camBtn.BackgroundColor3 = Color3.fromRGB(40,40,45)
-camBtn.TextColor3 = Color3.new(1,1,1)
-
--- páginas
-local hacksPage = Instance.new("Frame", main)
-hacksPage.Size = UDim2.new(1,0,1,-40)
-hacksPage.Position = UDim2.new(0,0,0,40)
-
-local camPage = Instance.new("Frame", main)
-camPage.Size = UDim2.new(1,0,1,-40)
-camPage.Position = UDim2.new(0,0,0,40)
-camPage.Visible = false
-
-local function switch(page)
-    hacksPage.Visible = false
-    camPage.Visible = false
-    page.Visible = true
-end
-
-hacksBtn.MouseButton1Click:Connect(function()
-    switch(hacksPage)
-end)
-
-camBtn.MouseButton1Click:Connect(function()
-    switch(camPage)
-end)
-
--- ================= HACKS =================
-
-local speedBox = Instance.new("TextBox", hacksPage)
-speedBox.Size = UDim2.new(1,-20,0,30)
-speedBox.Position = UDim2.new(0,10,0,10)
-speedBox.PlaceholderText = "Velocidade (ex: 50)"
-speedBox.BackgroundColor3 = Color3.fromRGB(35,35,40)
-speedBox.TextColor3 = Color3.new(1,1,1)
-
-speedBox.FocusLost:Connect(function()
-    local n = tonumber(speedBox.Text)
-    if n then getHumanoid().WalkSpeed = n end
-end)
-
-local flyBox = Instance.new("TextBox", hacksPage)
-flyBox.Size = UDim2.new(1,-20,0,30)
-flyBox.Position = UDim2.new(0,10,0,50)
-flyBox.PlaceholderText = "Velocidade Fly (ex: 80)"
-flyBox.BackgroundColor3 = Color3.fromRGB(35,35,40)
-flyBox.TextColor3 = Color3.new(1,1,1)
-
-local flySpeed = 60
-flyBox.FocusLost:Connect(function()
-    local n = tonumber(flyBox.Text)
-    if n then flySpeed = n end
-end)
-
+-- ABAS E VARIAVEIS
+local currentTab = "Hacks"
+local targetPlayer = nil
 local flying = false
+local speedVal = 16
+local flySpeed = 50
 
-local flyBtn = Instance.new("TextButton", hacksPage)
-flyBtn.Size = UDim2.new(1,-20,0,30)
-flyBtn.Position = UDim2.new(0,10,0,90)
-flyBtn.Text = "Fly OFF"
-flyBtn.BackgroundColor3 = Color3.fromRGB(40,40,45)
-flyBtn.TextColor3 = Color3.new(1,1,1)
+-- CORPO DO CONTEÚDO
+local container = Instance.new("ScrollingFrame", main)
+container.Size = UDim2.new(0, 280, 0, 240)
+container.Position = UDim2.new(0, 110, 0, 40)
+container.BackgroundTransparency = 1
+container.CanvasSize = UDim2.new(0, 0, 2, 0)
 
-flyBtn.MouseButton1Click:Connect(function()
-    flying = not flying
-    flyBtn.Text = "Fly "..(flying and "ON" or "OFF")
-end)
+-- FUNÇÃO PARA CRIAR INPUT (DIGITAÇÃO)
+local function createInput(name, y, placeholder, callback)
+    local txt = Instance.new("TextBox", container)
+    txt.Size = UDim2.new(0, 250, 0, 35)
+    txt.Position = UDim2.new(0, 5, 0, y)
+    txt.PlaceholderText = name .. ": " .. placeholder
+    txt.BackgroundColor3 = Color3.new(0.2, 0.2, 0.2)
+    txt.TextColor3 = Color3.new(1, 1, 1)
+    Instance.new("UICorner", txt)
+    txt.FocusLost:Connect(function() callback(txt.Text) end)
+end
 
--- controle fly
-local control = {f=0,b=0,l=0,r=0,u=0,d=0}
-
-UIS.InputBegan:Connect(function(i)
-    if i.KeyCode == Enum.KeyCode.W then control.f=1 end
-    if i.KeyCode == Enum.KeyCode.S then control.b=1 end
-    if i.KeyCode == Enum.KeyCode.A then control.l=1 end
-    if i.KeyCode == Enum.KeyCode.D then control.r=1 end
-    if i.KeyCode == Enum.KeyCode.Space then control.u=1 end
-    if i.KeyCode == Enum.KeyCode.LeftControl then control.d=1 end
-end)
-
-UIS.InputEnded:Connect(function(i)
-    if i.KeyCode == Enum.KeyCode.W then control.f=0 end
-    if i.KeyCode == Enum.KeyCode.S then control.b=0 end
-    if i.KeyCode == Enum.KeyCode.A then control.l=0 end
-    if i.KeyCode == Enum.KeyCode.D then control.r=0 end
-    if i.KeyCode == Enum.KeyCode.Space then control.u=0 end
-    if i.KeyCode == Enum.KeyCode.LeftControl then control.d=0 end
-end)
-
-RS.RenderStepped:Connect(function()
-    if flying then
-        local hrp = getHRP()
-        local cam = workspace.CurrentCamera
-
-        local move = cam.CFrame.LookVector*(control.f-control.b)
-            + cam.CFrame.RightVector*(control.r-control.l)
-            + Vector3.new(0,control.u-control.d,0)
-
-        hrp.Velocity = move * flySpeed
-    end
-end)
-
--- ================= CAMERA =================
-
-local selected = nil
-
-local list = Instance.new("Frame", camPage)
-list.Size = UDim2.new(1,-20,0,120)
-list.Position = UDim2.new(0,10,0,10)
-list.BackgroundColor3 = Color3.fromRGB(30,30,35)
-list.Visible = false
-
-Instance.new("UIListLayout", list)
-
-local openBtn = Instance.new("TextButton", camPage)
-openBtn.Size = UDim2.new(1,-20,0,30)
-openBtn.Position = UDim2.new(0,10,0,140)
-openBtn.Text = "Escolher Player"
-openBtn.BackgroundColor3 = Color3.fromRGB(40,40,45)
-openBtn.TextColor3 = Color3.new(1,1,1)
-
-openBtn.MouseButton1Click:Connect(function()
-    list.Visible = not list.Visible
-end)
-
-local function refresh()
-    for _,v in pairs(list:GetChildren()) do
-        if v:IsA("TextButton") then v:Destroy() end
-    end
-
-    for _,plr in pairs(Players:GetPlayers()) do
-        if plr ~= player then
-            local b = Instance.new("TextButton", list)
-            b.Size = UDim2.new(1,0,0,30)
-            b.Text = plr.Name
-            b.BackgroundColor3 = Color3.fromRGB(40,40,45)
-            b.TextColor3 = Color3.new(1,1,1)
-
-            b.MouseButton1Click:Connect(function()
-                selected = plr
-                list.Visible = false -- FECHA AUTOMATICO
-            end)
+-- FUNÇÃO PARA LISTA DE PLAYERS
+local function showPlayerList(y, callback)
+    local btn = Instance.new("TextButton", container)
+    btn.Text = "Selecionar Player..."
+    btn.Size = UDim2.new(0, 250, 0, 35)
+    btn.Position = UDim2.new(0, 5, 0, y)
+    btn.BackgroundColor3 = Color3.new(0.1, 0.1, 0.1)
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    
+    btn.MouseButton1Click:Connect(function()
+        local listFrame = Instance.new("Frame", sg)
+        listFrame.Size = UDim2.new(0, 200, 0, 250)
+        listFrame.Position = UDim2.new(0.5, -100, 0.5, -125)
+        listFrame.BackgroundColor3 = Color3.new(0,0,0)
+        local scroll = Instance.new("ScrollingFrame", listFrame)
+        scroll.Size = UDim2.new(1,0,1,0)
+        
+        local layout = Instance.new("UIListLayout", scroll)
+        for _, p in pairs(game.Players:GetPlayers()) do
+            if p ~= game.Players.LocalPlayer then
+                local pBtn = Instance.new("TextButton", scroll)
+                pBtn.Text = p.Name
+                pBtn.Size = UDim2.new(1, 0, 0, 30)
+                pBtn.MouseButton1Click:Connect(function()
+                    targetPlayer = p
+                    callback(p)
+                    listFrame:Destroy()
+                end)
+            end
         end
+    end)
+end
+
+-- CARREGAR ABA HACKS
+local function loadHacks()
+    container:ClearAllChildren()
+    createInput("Velocidade", 10, "Digite (ex: 100)", function(val)
+        speedVal = tonumber(val) or 16
+        game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = speedVal
+    end)
+    
+    createInput("Fly Speed", 55, "Velocidade Voo", function(val)
+        flySpeed = tonumber(val) or 50
+    end)
+
+    showPlayerList(100, function(p) print("Alvo: " .. p.Name) end)
+    
+    -- Botões de Ação
+    local actions = {"Teleport", "Seguir", "Orbitar"}
+    for i, v in ipairs(actions) do
+        local b = Instance.new("TextButton", container)
+        b.Text = v
+        b.Size = UDim2.new(0, 80, 0, 35)
+        b.Position = UDim2.new(0, (i-1)*85 + 5, 0, 145)
+        b.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        b.TextColor3 = Color3.new(1,1,1)
+        Instance.new("UICorner", b)
+        
+        b.MouseButton1Click:Connect(function()
+            if not targetPlayer then return end
+            local char = game.Players.LocalPlayer.Character
+            local targetChar = targetPlayer.Character
+            if v == "Teleport" then
+                char.HumanoidRootPart.CFrame = targetChar.HumanoidRootPart.CFrame
+            elseif v == "Seguir" then
+                _G.Seguir = true
+                while _G.Seguir do task.wait() 
+                    char.Humanoid:MoveTo(targetChar.HumanoidRootPart.Position) 
+                end
+            end
+        end)
     end
 end
 
-refresh()
-
--- botões
-local function makeBtn(text, y, func)
-    local b = Instance.new("TextButton", camPage)
-    b.Size = UDim2.new(1,-20,0,30)
-    b.Position = UDim2.new(0,10,0,y)
-    b.Text = text
-    b.BackgroundColor3 = Color3.fromRGB(40,40,45)
-    b.TextColor3 = Color3.new(1,1,1)
-    b.MouseButton1Click:Connect(func)
+-- ABA CÂMERA
+local function loadCamera()
+    container:ClearAllChildren()
+    local espBtn = Instance.new("TextButton", container)
+    espBtn.Text = "Modo Espectador"
+    espBtn.Size = UDim2.new(0, 250, 0, 40)
+    espBtn.Position = UDim2.new(0, 5, 0, 10)
+    espBtn.BackgroundColor3 = Color3.new(0.2, 0.5, 0.2)
+    espBtn.TextColor3 = Color3.new(1,1,1)
+    
+    espBtn.MouseButton1Click:Connect(function()
+        if targetPlayer then
+            workspace.CurrentCamera.CameraSubject = targetPlayer.Character.Humanoid
+        end
+    end)
 end
 
-makeBtn("Spectate",180,function()
-    if selected and selected.Character then
-        workspace.CurrentCamera.CameraSubject =
-            selected.Character:FindFirstChild("Humanoid")
-    end
-end)
+-- BOTÕES LATERAIS
+local bHacks = Instance.new("TextButton", side)
+bHacks.Text = "Hacks"
+bHacks.Size = UDim2.new(0, 80, 0, 40)
+bHacks.Position = UDim2.new(0, 10, 0, 50)
+bHacks.MouseButton1Click:Connect(loadHacks)
 
-makeBtn("Voltar Camera",220,function()
-    workspace.CurrentCamera.CameraSubject = getHumanoid()
-end)
+local bCam = Instance.new("TextButton", side)
+bCam.Text = "Câmera"
+bCam.Size = UDim2.new(0, 80, 0, 40)
+bCam.Position = UDim2.new(0, 10, 0, 100)
+bCam.MouseButton1Click:Connect(loadCamera)
 
-makeBtn("Teleport",260,function()
-    if selected and selected.Character then
-        getHRP().CFrame =
-            selected.Character.HumanoidRootPart.CFrame + Vector3.new(3,0,0)
-    end
-end)
+-- Inicializar
+loadHacks()
 
-local follow=false
-makeBtn("Seguir ON/OFF",300,function()
-    follow = not follow
-end)
-
-local orbit=false
-makeBtn("Orbitar ON/OFF",340,function()
-    orbit = not orbit
-end)
-
-RS.RenderStepped:Connect(function()
-    if selected and selected.Character then
-        local target = selected.Character:FindFirstChild("HumanoidRootPart")
-        local me = getHRP()
-
-        if target and me then
-            if follow then
-                me.CFrame = target.CFrame * CFrame.new(0,0,3)
-            end
-
-            if orbit then
-                local t = tick()
-                me.CFrame = target.CFrame *
-                    CFrame.new(math.cos(t*3)*5,2,math.sin(t*3)*5)
-            end
-        end
-    end
-end)
